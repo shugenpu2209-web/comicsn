@@ -1171,6 +1171,19 @@
     }
 
     const state = { category: 'all', tab: 'all', sort: 'popularity' };
+    const requested = new URLSearchParams(window.location.search).get('category');
+    if (requested && requested !== 'all') {
+      const safe = requested.replace(/[^a-z0-9-]/gi, '');
+      const match = safe && document.querySelector(`.manga-cat[data-category="${safe}"]`);
+      if (match) {
+        state.category = safe;
+        document.querySelectorAll('.manga-cat').forEach((btn) => {
+          const on = btn === match;
+          btn.classList.toggle('is-active', on);
+          btn.setAttribute('aria-selected', String(on));
+        });
+      }
+    }
 
     function render() {
       renderRecommend(state.category);
