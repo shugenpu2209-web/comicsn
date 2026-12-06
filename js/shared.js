@@ -1435,25 +1435,8 @@
     return changed ? next : staticList;
   }
 
-  function readJsonSync(url, headers) {
-    if (typeof XMLHttpRequest === 'undefined') return null;
-    if (!location || location.protocol === 'file:') return null;
-    try {
-      const xhr = new XMLHttpRequest();
-      xhr.open('GET', url, false);
-      if (headers) {
-        Object.keys(headers).forEach((key) => xhr.setRequestHeader(key, headers[key]));
-      }
-      xhr.send(null);
-      if (xhr.status !== 200) return null;
-      return JSON.parse(xhr.responseText);
-    } catch (err) {
-      return null;
-    }
-  }
-
   function fetchPublicCatalog() {
-    const data = readJsonSync('/api/public/catalog');
+    const data = global.__COMICSN_CATALOG__;
     if (!data || !Array.isArray(data.comics)) return null;
     return data;
   }
@@ -1461,14 +1444,16 @@
   function refreshMembershipFromServer() {
     let token = '';
     try { token = localStorage.getItem(USER_TOKEN_KEY) || ''; } catch (err) { token = ''; }
-    if (!token) return;
-    const data = readJsonSync('/api/me/membership', { Authorization: 'Bearer ' + token });
-    if (!data || !data.ok) return;
-    try {
-      if (data.vip && data.expireStamp) localStorage.setItem(VIP_EXPIRE_KEY, data.expireStamp);
-      else localStorage.removeItem(VIP_EXPIRE_KEY);
-      localStorage.setItem(VIP_ORDERS_KEY, JSON.stringify(Array.isArray(data.orders) ? data.orders : []));
-    } catch (err) { /* ignore quota */ }
+    if (!token || typeof fetch !== 'function') return;
+    fetch('/api/me/membership', { headers: { Authorization: 'Bearer ' + token } })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!data || !data.ok) return;
+        if (data.vip && data.expireStamp) localStorage.setItem(VIP_EXPIRE_KEY, data.expireStamp);
+        else localStorage.removeItem(VIP_EXPIRE_KEY);
+        localStorage.setItem(VIP_ORDERS_KEY, JSON.stringify(Array.isArray(data.orders) ? data.orders : []));
+      })
+      .catch(() => {});
   }
 
   const remoteCatalog = fetchPublicCatalog();

@@ -289,17 +289,51 @@ function serveStatic(req, res, pathname) {
     serveStatic(req, res, `/${rel.replace(/[/\\]+$/, '')}/index.html`);
     return;
   }
-  const type = MIME[path.extname(target).toLowerCase()] || 'application/octet-stream';
+  const ext = path.extname(target).toLowerCase();
+  if (ext === '.html') {
+    serveHtml(req, res, target);
+    return;
+  }
+  const type = MIME[ext] || 'application/octet-stream';
+  const cacheable = ext === '.css' || ext === '.js' || ext === '.png' || ext === '.jpg'
+    || ext === '.jpeg' || ext === '.webp' || ext === '.svg' || ext === '.gif'
+    || ext === '.ico' || ext === '.woff' || ext === '.woff2';
   res.writeHead(200, {
     'Content-Type': type,
     'Content-Length': stat.size,
-    'Cache-Control': 'no-cache',
+    'Cache-Control': cacheable ? 'public, max-age=86400' : 'no-cache',
   });
   if (req.method === 'HEAD') {
     res.end();
     return;
   }
   fs.createReadStream(target).pipe(res);
+}
+
+function catalogBootstrap() {
+  const payload = JSON.stringify(catalog.publicCatalog()).replace(/</g, '\\u003c');
+  return `<script>window.__COMICSN_CATALOG__=${payload};</script>`;
+}
+
+function serveHtml(req, res, target) {
+  let html = fs.readFileSync(target, 'utf8');
+  if (html.includes('js/shared.js')) {
+    html = html.replace(
+      /<script\s+src="js\/shared\.js/,
+      `${catalogBootstrap()}\n  <script src="js/shared.js`
+    );
+  }
+  const buf = Buffer.from(html);
+  res.writeHead(200, {
+    'Content-Type': 'text/html; charset=utf-8',
+    'Content-Length': buf.length,
+    'Cache-Control': 'no-cache',
+  });
+  if (req.method === 'HEAD') {
+    res.end();
+    return;
+  }
+  res.end(buf);
 }
 
 function serveAsset(req, res, key) {
