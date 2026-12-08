@@ -784,12 +784,12 @@
         ${cfg.hasDuration ? `<td>${esc(c.duration || '-')}</td>` : ''}
         <td>${statCell(c.views)}</td>
         <td>${statCell(c.likes)}</td>
-        <td class="row-actions">
+        <td class="row-actions"><div class="row-actions-bar">
           <button class="btn" data-edit="${esc(c.id)}">编辑</button>
           <a class="btn" href="#/${cfg.unitPage}?work=${esc(c.id)}">${esc(cfg.unitName)}</a>
           <a class="btn" href="${cfg.preview(c.id)}" target="_blank">预览</a>
           <button class="btn" data-flow="${esc(c.id)}">状态</button>
-        </td>
+        </div></td>
       </tr>`).join('') || `<tr><td colspan="${colCount}" class="empty">暂无符合条件的${esc(cfg.module)}</td></tr>`}
       </tbody></table></div>${pagerHtml(p)}</div>`);
   }
