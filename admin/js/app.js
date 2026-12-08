@@ -531,6 +531,14 @@
     });
     const menuBtn = document.getElementById('menuBtn');
     if (menuBtn) menuBtn.onclick = () => document.body.classList.toggle('side-collapsed');
+    if (!document.body.dataset.navBound) {
+      document.body.dataset.navBound = '1';
+      document.addEventListener('click', (event) => {
+        if (window.innerWidth > 860 || document.body.classList.contains('side-collapsed')) return;
+        if (event.target.closest('.sidebar') || event.target.closest('#menuBtn')) return;
+        document.body.classList.add('side-collapsed');
+      });
+    }
     const refresh = document.getElementById('refreshDash');
     if (refresh) refresh.onclick = () => { toast('已刷新'); render(); };
   }
@@ -2138,6 +2146,7 @@
 
   function render() {
     closeModal();
+    if (window.innerWidth <= 860) document.body.classList.add('side-collapsed');
     const page = hashPage();
     if (page === 'login' || !S.session()) { renderLogin(); return; }
     const perm = pagePerm(page);
