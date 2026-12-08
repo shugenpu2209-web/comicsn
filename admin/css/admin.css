@@ -389,7 +389,15 @@ tr:hover td { background: #f8fafc; }
 .badge-off { background: var(--red-bg); color: var(--red); }
 .badge-warn { background: var(--amber-bg); color: var(--amber); }
 .badge-info { background: var(--blue-bg); color: var(--blue); }
-.row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.row-actions {
+  white-space: nowrap;
+  font-size: 0;
+}
+.row-actions .btn {
+  margin-right: 6px;
+  vertical-align: middle;
+}
+.row-actions .btn:last-child { margin-right: 0; }
 .pager { display: flex; gap: 8px; align-items: center; justify-content: flex-end; margin-top: 12px; color: var(--muted); font-size: 12px; }
 
 .grid-2 { display: grid; grid-template-columns: 1.4fr .8fr; gap: 12px; }
