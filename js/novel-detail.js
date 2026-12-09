@@ -50,7 +50,26 @@
     return tt(key, '').replace('{title}', locTitle).replace('{ep}', ep).replace('{tags}', tags);
   }
 
+  function chapterTitle(ch) {
+    const label = shared.epLabel(ch.n, 'novel');
+    const title = String(ch.title || '').trim();
+    if (!title || title === label) return '';
+    return phrase(title);
+  }
+
   function chaptersOf(item) {
+    const remote = typeof shared.chaptersForWork === 'function' ? shared.chaptersForWork(item.id) : [];
+    if (remote.length) {
+      return remote.map((ch) => ({
+        n: Number(ch.no) || 0,
+        title: (() => {
+          const title = String(ch.title || '').trim();
+          return title === `第${ch.no}章` ? '' : title;
+        })(),
+        date: String(ch.publishAt || '').slice(0, 10),
+        free: !!ch.free,
+      }));
+    }
     const total = shared.novelChapterCount(item);
     const list = [];
     for (let i = 1; i <= total; i += 1) {
@@ -80,8 +99,8 @@
     const list = document.getElementById('novelChapterList');
     if (!list) return;
     list.innerHTML = (visible || []).map((ch) => {
-      const isFree = ch.n === 1;
-      const title = ch.title ? escapeHtml(ch.title) : '';
+      const isFree = ch.free != null ? ch.free : ch.n === 1;
+      const title = chapterTitle(ch) ? escapeHtml(chapterTitle(ch)) : '';
       return `
       <a href="${readerUrl(ch.n)}" class="novel-chapter-row" data-ep="${ch.n}">
         <span class="novel-chapter-body">

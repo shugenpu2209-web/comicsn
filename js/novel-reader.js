@@ -94,6 +94,19 @@
   if (!novel) return;
 
   function chaptersOf(item) {
+    const remote = typeof shared.chaptersForWork === 'function' ? shared.chaptersForWork(item.id) : [];
+    if (remote.length) {
+      return remote.map((ch) => ({
+        n: Number(ch.no) || 0,
+        title: (() => {
+          const title = String(ch.title || '').trim();
+          return title === `第${ch.no}章` ? '' : title;
+        })(),
+        date: String(ch.publishAt || '').slice(0, 10),
+        free: !!ch.free,
+        body: ch.body || '',
+      }));
+    }
     const total = shared.novelChapterCount(item);
     const list = [];
     for (let i = 1; i <= total; i += 1) {
@@ -111,6 +124,10 @@
 
   function paragraphsOf(ch) {
     const lang = shared.currentLang ? shared.currentLang() : 'zh';
+    if (ch.body) {
+      const parts = String(ch.body).split(/\n+/).map((line) => line.trim()).filter(Boolean);
+      if (parts.length) return parts;
+    }
     const custom = STORIES[novel.id] && STORIES[novel.id][ch.n];
     if (custom) {
       return custom.map((p) => (typeof p === 'string' ? p : (p[lang] || p.zh || p.en || '')));

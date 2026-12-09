@@ -515,6 +515,15 @@
     return Math.max(match ? parseInt(match[1], 10) : named.length, named.length, 1);
   }
 
+  function chaptersForWork(workId) {
+    const catalog = global.ComicsShared && global.ComicsShared.serverCatalog;
+    const rows = (catalog && catalog.novelChapters) || [];
+    return rows
+      .filter((row) => row && row.workId === workId)
+      .slice()
+      .sort((a, b) => (Number(a.no) || 0) - (Number(b.no) || 0));
+  }
+
   function novelChapterTitle(item, n) {
     const named = NOVEL_CHAPTER_TITLES[item && item.id] || NOVEL_GENERIC_CHAPTERS;
     const byN = NOVEL_CHAPTER_TITLES_BY_N[item && item.id] || {};
@@ -1354,6 +1363,7 @@
     bindWorkDetailPage,
     novelChapterCount,
     novelChapterTitle,
+    chaptersForWork,
     escapeHtml,
     formatCount,
     coverOf,
@@ -1464,6 +1474,7 @@
     global.ComicsShared.serverCatalog = {
       episodes: remoteCatalog.episodes || [],
       anime: remoteCatalog.animeWorks || [],
+      novelChapters: remoteCatalog.novelChapters || [],
     };
   }
   refreshMembershipFromServer();

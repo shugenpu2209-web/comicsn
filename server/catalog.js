@@ -160,6 +160,45 @@ function rowsFor(kind) {
   return rows;
 }
 
+function seedChapterTitle(title, no) {
+  const text = String(title || '').trim();
+  return text === `第${no}章` || text === `第${no}话` || text === `第${no}集`;
+}
+
+function publicNovelChapters() {
+  const grouped = new Map();
+  db.loadUnits('novelChapter').forEach((unit) => {
+    const status = unit.status || 'published';
+    if (status !== 'published' && status !== 'on') return;
+    const workId = unit.comicId || unit.workId;
+    if (!workId) return;
+    const list = grouped.get(workId) || [];
+    list.push(unit);
+    grouped.set(workId, list);
+  });
+  const rows = [];
+  grouped.forEach((list, workId) => {
+    const authored = list.some((unit) => {
+      const body = String(unit.body || '').trim();
+      return body.length > 40 || !seedChapterTitle(unit.title, unit.no);
+    });
+    if (!authored) return;
+    list.sort((a, b) => (Number(a.no) || 0) - (Number(b.no) || 0));
+    list.forEach((unit) => {
+      rows.push({
+        id: unit.id,
+        workId,
+        no: Number(unit.no) || 0,
+        title: unit.title || '',
+        free: !!unit.free,
+        publishAt: unit.publishAt || '',
+        body: String(unit.body || ''),
+      });
+    });
+  });
+  return rows;
+}
+
 function publicEpisodes() {
   return db.loadUnits('episode').map((unit) => ({
     id: unit.id,
@@ -190,6 +229,7 @@ function publicCatalog() {
     anime: rowsFor('anime'),
     episodes: publicEpisodes(),
     animeWorks: publicAnimeWorks(),
+    novelChapters: publicNovelChapters(),
   };
 }
 
