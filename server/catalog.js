@@ -23,28 +23,65 @@ function publicPath(src) {
   return text.replace(/^(\.\.\/)+/, '');
 }
 
-function isPublic(work) {
+const CAT_ALIAS = {
+  校园: 'school',
+  耽美: 'bl',
+  奇幻: 'fantasy',
+  玄幻: 'fantasy',
+  浪漫: 'romance',
+  爱情: 'romance',
+  动作: 'action',
+  科幻: 'sci-fi',
+  喜剧: 'comedy',
+  生活: 'slice',
+};
+
+function categoryKeys(list) {
+  return (list || []).map((item) => CAT_ALIAS[item] || item);
+}
+
+function publishedUnitIndex() {
+  const ids = new Set();
+  const counts = new Map();
+  ['chapter', 'novelChapter', 'episode'].forEach((kind) => {
+    db.loadUnits(kind).forEach((unit) => {
+      const workId = unit.comicId || unit.workId;
+      if (!workId) return;
+      const status = unit.status || 'published';
+      if (status !== 'published' && status !== 'on') return;
+      ids.add(workId);
+      counts.set(workId, (counts.get(workId) || 0) + 1);
+    });
+  });
+  return { ids, counts };
+}
+
+function isPublic(work, liveIds) {
   const status = work.publishStatus || 'published';
-  return status === 'published' || status === 'on';
+  if (status === 'offline') return false;
+  if (status === 'published' || status === 'on') return true;
+  return !!(liveIds && liveIds.has(work.id));
 }
 
 function sameList(a, b) {
   return JSON.stringify(a || []) === JSON.stringify(b || []);
 }
 
-function toPublicItem(work, kind) {
+function toPublicItem(work, kind, unitCounts) {
   const unit = kind === 'novel' ? '章' : '集';
   const cover = publicPath(work.cover) || 'assets/comics/thumb-1.webp';
+  const counted = unitCounts && unitCounts.get(work.id);
+  const chapters = Math.max(Number(work.chapterCount) || 0, counted || 0);
   return {
     id: work.id,
     title: work.title || '',
     titleEn: work.titleEn || '',
     titlePt: work.titlePt || '',
     author: work.authorId || '',
-    categories: work.categories || [],
+    categories: categoryKeys(work.categories),
     tags: work.tags || [],
-    ep: `第${work.chapterCount || 0}${unit}`,
-    eps: work.chapterCount || 0,
+    ep: `第${chapters}${unit}`,
+    eps: chapters,
     views: formatStat(work.views),
     likes: formatStat(work.likes),
     status: work.progress || 'updating',
@@ -68,7 +105,8 @@ function diffPublic(work, seed, kind) {
   if ((work.titleEn || '') !== (seed.titleEn || '')) patch.titleEn = work.titleEn || '';
   if ((work.titlePt || '') !== (seed.titlePt || '')) patch.titlePt = work.titlePt || '';
   if ((work.authorId || '') !== (seed.authorId || '')) patch.author = work.authorId || '';
-  if (!sameList(work.categories, seed.categories)) patch.categories = work.categories || [];
+  const categories = categoryKeys(work.categories);
+  if (!sameList(categories, categoryKeys(seed.categories))) patch.categories = categories;
   if (!sameList(work.tags, seed.tags)) patch.tags = work.tags || [];
   if ((work.progress || '') !== (seed.progress || '')) patch.status = work.progress || 'updating';
   if ((work.vip || '') !== (seed.vip || '')) patch.free = work.vip === 'free';
@@ -97,17 +135,18 @@ function diffPublic(work, seed, kind) {
 
 function rowsFor(kind) {
   const seeds = db.loadSeedMap(kind);
+  const live = publishedUnitIndex();
   const seen = new Set();
   const rows = [];
   db.loadWorks(kind).forEach((work) => {
     seen.add(work.id);
-    if (!isPublic(work)) {
+    if (!isPublic(work, live.ids)) {
       rows.push({ id: work.id, hidden: true });
       return;
     }
     const seed = seeds.get(work.id);
     if (!seed) {
-      rows.push({ id: work.id, hidden: false, item: toPublicItem(work, kind) });
+      rows.push({ id: work.id, hidden: false, item: toPublicItem(work, kind, live.counts) });
       return;
     }
     const patch = diffPublic(work, seed, kind);

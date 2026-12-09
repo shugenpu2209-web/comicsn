@@ -615,8 +615,23 @@
     return new URLSearchParams((location.hash.split('?')[1] || ''));
   }
 
+  const CAT_ALIAS = {
+    校园: 'school', 耽美: 'bl', 奇幻: 'fantasy', 玄幻: 'fantasy', 浪漫: 'romance', 爱情: 'romance',
+    动作: 'action', 科幻: 'sci-fi', 喜剧: 'comedy', 生活: 'slice',
+  };
+
   function splitKeys(text) {
-    return String(text || '').split(/[,，、\s]+/).map((s) => s.trim()).filter(Boolean);
+    return String(text || '').split(/[,，、\s]+/).map((s) => s.trim()).filter(Boolean)
+      .map((token) => CAT_ALIAS[token] || token);
+  }
+
+  function syncWorkRelease(db, cfg, workId, chapterStatus) {
+    const work = (db[cfg.list] || []).find((item) => item.id === workId);
+    if (!work) return;
+    const units = (db[cfg.units] || []).filter((unit) => unit.comicId === workId);
+    work.chapterCount = units.length;
+    if (chapterStatus === 'published' && work.publishStatus !== 'offline') work.publishStatus = 'published';
+    work.updatedAt = S.now();
   }
 
   function extraCatsOfTag(name) {
@@ -821,6 +836,12 @@
       );
     }
     fields.push(
+      { key: 'publishStatus', label: '发布状态', type: 'select', options: [
+        { v: 'published', l: '已发布（前台可见）' },
+        { v: 'draft', l: '草稿（前台不显示）' },
+        { v: 'pending', l: '待审核' },
+        { v: 'offline', l: '已下架' },
+      ]},
       { key: 'catText', label: '分类（对应前台热门类别，逗号分隔）', span: 2 },
       { key: 'tagText', label: '标签（详情页 / 搜索关键词，逗号分隔）', span: 2 },
       { key: 'cover', label: '封面', type: 'file', span: 2, accept: 'image/jpeg,image/png,image/webp,image/gif',
@@ -863,9 +884,9 @@
     });
     const add = document.getElementById('addWork');
     if (add) add.onclick = () => openForm({
-      title: `${cfg.add}（草稿）`,
+      title: cfg.add,
       fields: workFields(cfg, {}),
-      value: { origin: 'korean', progress: 'updating', vip: 'partial', duration: '8分钟', exclusive: '0', recommend: '0' },
+      value: { origin: 'korean', progress: 'updating', vip: 'partial', duration: '8分钟', exclusive: '0', recommend: '0', publishStatus: 'published' },
       onSubmit(data) {
         const id = (data.id || ('w_' + Math.random().toString(36).slice(2, 8))).trim();
         if ((S.db()[cfg.list] || []).some((c) => c.id === id)) throw new Error('ID 已存在且不可修改');
@@ -884,11 +905,13 @@
                 duration: data.duration || '', blurb: data.blurb, blurbEn: data.titleEn, views: 0, likes: 0, chapterCount: 0,
                 trailerKey: trailer || '', trailerUrl: String(data.trailerUrl || '').trim(),
                 trailerName: data.trailer instanceof Blob ? data.trailer.name : '',
-                publishStatus: 'draft', createdAt: S.now(), updatedAt: S.now(),
+                publishStatus: data.publishStatus || 'published', createdAt: S.now(), updatedAt: S.now(),
               });
-              db.reviews.unshift({ id: S.uid('rv'), kind, targetType: kind, targetId: id, title: data.title, status: 'pending', reason: '', reviewer: '', createdAt: S.now() });
-            }, { actor: actor().name, role: actor().role, module: cfg.module, action: '创建草稿', detail: id });
-            toast('已创建草稿，进入审核流');
+              if ((data.publishStatus || 'published') !== 'published') {
+                db.reviews.unshift({ id: S.uid('rv'), kind, targetType: kind, targetId: id, title: data.title, status: 'pending', reason: '', reviewer: '', createdAt: S.now() });
+              }
+            }, { actor: actor().name, role: actor().role, module: cfg.module, action: (data.publishStatus || 'published') === 'published' ? '发布' : '创建草稿', detail: id });
+            toast((data.publishStatus || 'published') === 'published' ? '已发布，前台刷新后可见' : '已保存为草稿，前台不显示');
             render();
           });
       },
@@ -919,6 +942,7 @@
                 item.categories = splitKeys(data.catText); item.tags = splitKeys(data.tagText);
                 if (cfg.hasOrigin) item.origin = data.origin;
                 if (cfg.hasDuration) item.duration = data.duration;
+                if (data.publishStatus) item.publishStatus = data.publishStatus;
                 item.blurb = data.blurb; item.updatedAt = S.now();
                 if (cover) { item.cover = cover; item.thumb = cover; }
                 if (cfg.video) {
@@ -1050,6 +1074,7 @@
                 videoKey: videoKey || '', videoUrl: String(data.videoUrl || '').trim(),
                 videoName: videoFile ? videoFile.name : '',
               });
+              syncWorkRelease(db, cfg, data.comicId, data.status);
             }, { actor: actor().name, role: actor().role, module: cfg.unitName, action: '上传', detail: `${data.comicId} #${data.no}` });
             toast(cfg.video && (videoKey || data.videoUrl) ? '剧集视频已接入' : (cfg.files ? '章节内容已上传' : `${cfg.unitName}已保存`));
             render();
@@ -1113,6 +1138,7 @@
                     item.videoName = videoFile ? videoFile.name : (item.videoName || '剧集视频');
                   }
                 }
+                syncWorkRelease(db, cfg, item.comicId, item.status);
               }, { actor: actor().name, role: actor().role, module: cfg.unitName, action: '编辑/调序', detail: `${row.id} no=${data.no}` });
               toast(cfg.video && (videoKey || data.videoUrl) ? '剧集视频已保存' : '已保存');
               render();
