@@ -515,6 +515,25 @@
     return Math.max(match ? parseInt(match[1], 10) : named.length, named.length, 1);
   }
 
+  function recordWorkView(kind, id) {
+    if (!kind || !id || typeof fetch !== 'function') return Promise.resolve(null);
+    const key = kind + ':' + id;
+    global.__comicsnViewSent = global.__comicsnViewSent || {};
+    if (global.__comicsnViewSent[key]) return Promise.resolve(null);
+    global.__comicsnViewSent[key] = true;
+    return fetch('/api/public/views', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ kind: kind, id: id }),
+    }).then((res) => (res.ok ? res.json() : null)).then((data) => {
+      if (!data || data.viewsText == null) return null;
+      const lists = { comic: global.ComicsShared.COMICS, novel: global.ComicsShared.NOVELS, anime: global.ComicsShared.ANIMATIONS };
+      const item = (lists[kind] || []).find((row) => row.id === id);
+      if (item) item.views = data.viewsText;
+      return data;
+    }).catch(() => null);
+  }
+
   function chaptersForWork(workId) {
     const catalog = global.ComicsShared && global.ComicsShared.serverCatalog;
     const rows = (catalog && catalog.novelChapters) || [];
@@ -1364,6 +1383,7 @@
     novelChapterCount,
     novelChapterTitle,
     chaptersForWork,
+    recordWorkView,
     escapeHtml,
     formatCount,
     coverOf,

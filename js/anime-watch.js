@@ -343,6 +343,13 @@
   }
 
   renderMeta();
+  if (shared.recordWorkView) {
+    shared.recordWorkView('anime', anime.id).then((data) => {
+      if (!data || data.viewsText == null) return;
+      anime.views = data.viewsText;
+      renderMeta();
+    });
+  }
   showLock(!canRead(allEps[ep - 1]));
   syncTime();
   recordWatch();

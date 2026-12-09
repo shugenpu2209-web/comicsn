@@ -445,6 +445,16 @@ async function handleApi(req, res, url) {
     sendJson(res, 200, catalog.publicCatalog());
     return;
   }
+  if (req.method === 'POST' && pathname === '/api/public/views') {
+    const body = await readJson(req, 4096);
+    const views = db.recordWorkView(body && body.kind, body && body.id);
+    if (views == null) {
+      sendJson(res, 404, { ok: false, error: '作品不存在' });
+      return;
+    }
+    sendJson(res, 200, { ok: true, views, viewsText: catalog.formatStat(views) });
+    return;
+  }
   const assetMatch = pathname.match(/^\/api\/assets\/([a-z0-9_]+)$/i);
   if (assetMatch && (req.method === 'GET' || req.method === 'HEAD')) {
     serveAsset(req, res, assetMatch[1]);

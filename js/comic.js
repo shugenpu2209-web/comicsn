@@ -196,6 +196,15 @@
     );
   }
 
+  if (shared.recordWorkView) {
+    shared.recordWorkView('comic', comic.id).then((data) => {
+      if (!data || data.viewsText == null) return;
+      comic.views = data.viewsText;
+      const el = document.getElementById('novelViewCount');
+      if (el) el.textContent = data.viewsText;
+    });
+  }
+
   shared.bindWorkDetailPage(comic, 'comic', {
     pageSize: 10,
     baseLikes,

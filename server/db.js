@@ -781,6 +781,22 @@ function addVipOrder(row, input) {
   return { order: membershipFor(fresh).orders.find((item) => item.orderNo === orderNo) || order, membership: membershipFor(fresh) };
 }
 
+function recordWorkView(kind, id) {
+  const allowed = { comic: 'comic', novel: 'novel', anime: 'anime' };
+  const tableKind = allowed[String(kind || '')];
+  const workId = String(id || '').trim();
+  if (!tableKind || !workId) return null;
+  const row = database().prepare('SELECT data FROM works WHERE kind = ? AND id = ?').get(tableKind, workId);
+  if (!row) return null;
+  const data = parseJson(row.data, null);
+  if (!data) return null;
+  if ((data.publishStatus || 'published') === 'offline') return null;
+  const views = (Number(data.views) || 0) + 1;
+  data.views = views;
+  database().prepare('UPDATE works SET data = ? WHERE kind = ? AND id = ?').run(JSON.stringify(data), tableKind, workId);
+  return views;
+}
+
 function deleteUser(row) {
   transaction(() => {
     database().prepare('DELETE FROM orders WHERE user_id = ?').run(row.id);
@@ -856,6 +872,7 @@ module.exports = {
   publicUserView,
   membershipFor,
   addVipOrder,
+  recordWorkView,
   deleteUser,
   verifyPassword,
   settingsOf,

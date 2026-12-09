@@ -136,6 +136,15 @@
     );
   }
 
+  if (shared.recordWorkView) {
+    shared.recordWorkView('novel', novel.id).then((data) => {
+      if (!data || data.viewsText == null) return;
+      novel.views = data.viewsText;
+      const el = document.getElementById('novelViewCount');
+      if (el) el.textContent = data.viewsText;
+    });
+  }
+
   shared.bindWorkDetailPage(novel, 'novel', {
     pageSize: 20,
     baseLikes,
