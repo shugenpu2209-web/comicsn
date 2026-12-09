@@ -195,6 +195,7 @@
       errPasswordNew: '新密码至少6位',
       errMismatch: '两次密码不一致',
       errLogin: '账号或密码不正确',
+      errNetwork: '无法连接服务器',
       errUsername: '账号需4–20位，字母开头',
       codeSent: '验证码已发送',
       retryIn: '秒后重试',
@@ -499,6 +500,7 @@
       errPasswordNew: 'New password must be at least 6 characters',
       errMismatch: 'Passwords do not match',
       errLogin: 'Incorrect account or password',
+      errNetwork: 'Cannot reach the server',
       errUsername: 'Account must be 4–20 characters and start with a letter',
       codeSent: 'Code sent',
       retryIn: 's retry',
@@ -803,6 +805,7 @@
       errPasswordNew: 'A nova senha deve ter pelo menos 6 caracteres',
       errMismatch: 'As senhas não coincidem',
       errLogin: 'Conta ou senha incorreta',
+      errNetwork: 'Não foi possível conectar ao servidor',
       errUsername: 'A conta deve ter 4–20 caracteres e começar com letra',
       codeSent: 'Código enviado',
       retryIn: 's para reenviar',
@@ -2004,7 +2007,7 @@
           const url = isLogin ? '/api/auth/login' : '/api/auth/register';
           postAuth(url, payload).then((result) => {
             if (!result) {
-              finishAuth({ form });
+              showError(form, t('errNetwork'));
               return;
             }
             if (!result.ok) {
@@ -2118,7 +2121,15 @@
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ phone, password }),
-        }).catch(() => {}).finally(() => backToLogin());
+        }).then((res) => res.json().then((data) => ({ ok: res.ok, data })).catch(() => ({ ok: false, data: {} })))
+          .then((result) => {
+            if (!result.ok) {
+              showError(form, (result.data && result.data.error) || t('errNetwork'));
+              return;
+            }
+            backToLogin();
+          })
+          .catch(() => showError(form, t('errNetwork')));
       });
 
       modal.openReset = () => {
