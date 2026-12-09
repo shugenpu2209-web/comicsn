@@ -1234,7 +1234,7 @@
       <button class="btn" data-bind="${esc(row.id)}">绑定</button>
       <button class="btn" data-toggle="${esc(row.id)}">${row.status === 'off' ? '启用' : '停用'}</button>
       <a class="btn" href="${cfg.catalog}" target="_blank">预览</a>
-      ${isOriginCat(row) ? '' : `<button class="btn btn-danger" data-del="${esc(row.id)}">删除</button>`}`));
+      <button class="btn btn-danger" data-del="${esc(row.id)}">删除</button>`));
   }
 
   function renderKindTags(kind) {
@@ -1410,10 +1410,6 @@
     document.querySelectorAll('[data-del]').forEach((btn) => {
       btn.onclick = async () => {
         const row = S.db()[listKey].find((x) => x.id === btn.dataset.del);
-        if (type === 'categories' && isOriginCat(row)) {
-          toast('韩漫 / 日漫是前台地区筛选，不能删除，可停用');
-          return;
-        }
         const related = type === 'authors' ? worksOfAuthor(kind, row)
           : type === 'categories' ? worksOfCategory(kind, row)
             : worksOfTag(kind, row);
@@ -1429,6 +1425,7 @@
           if (type === 'categories') {
             (db[cfg.list] || []).forEach((w) => {
               w.categories = (w.categories || []).filter((k) => k !== row.key);
+              if ((w.origin || '') === row.key) w.origin = '';
             });
           }
           if (type === 'tags') {
