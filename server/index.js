@@ -447,7 +447,7 @@ async function handleApi(req, res, url) {
   }
   if (req.method === 'POST' && pathname === '/api/public/views') {
     const body = await readJson(req, 4096);
-    const views = db.recordWorkView(body && body.kind, body && body.id);
+    const views = db.recordWorkView(body && body.kind, body && body.id, clientIp(req));
     if (views == null) {
       sendJson(res, 404, { ok: false, error: '作品不存在' });
       return;

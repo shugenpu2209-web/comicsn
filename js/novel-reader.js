@@ -436,6 +436,7 @@
   }
 
   if (els.back) els.back.href = detailHref;
+  if (shared.recordWorkView) shared.recordWorkView('novel', novel.id);
   if (shared.bindBookmarkButton) {
     shared.bindBookmarkButton(document.getElementById('readerBookmarkBtn'), 'novel', novel.id);
   }

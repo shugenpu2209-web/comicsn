@@ -142,6 +142,14 @@ function openDatabase() {
       expires_at INTEGER NOT NULL
     );
 
+    CREATE TABLE IF NOT EXISTS work_views (
+      kind TEXT NOT NULL,
+      work_id TEXT NOT NULL,
+      ip_hash TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      PRIMARY KEY (kind, work_id, ip_hash)
+    );
+
     CREATE TABLE IF NOT EXISTS works (
       kind TEXT NOT NULL,
       id TEXT NOT NULL,
@@ -517,6 +525,7 @@ function resetContent() {
     handle.exec(`
       DELETE FROM works;
       DELETE FROM work_seeds;
+      DELETE FROM work_views;
       DELETE FROM units;
       DELETE FROM users;
       DELETE FROM orders;
@@ -781,7 +790,22 @@ function addVipOrder(row, input) {
   return { order: membershipFor(fresh).orders.find((item) => item.orderNo === orderNo) || order, membership: membershipFor(fresh) };
 }
 
-function recordWorkView(kind, id) {
+function viewCountOf(value) {
+  if (typeof value === 'number' && Number.isFinite(value)) return Math.max(0, Math.round(value));
+  const match = String(value || '').trim().match(/^([\d.]+)\s*([kK])?$/);
+  if (!match) return 0;
+  const amount = Number(match[1]);
+  if (!Number.isFinite(amount)) return 0;
+  return Math.max(0, Math.round(match[2] ? amount * 1000 : amount));
+}
+
+function normalizeIp(ip) {
+  let text = String(ip || '').trim();
+  if (text.startsWith('::ffff:')) text = text.slice(7);
+  return text || 'unknown';
+}
+
+function recordWorkView(kind, id, ip) {
   const allowed = { comic: 'comic', novel: 'novel', anime: 'anime' };
   const tableKind = allowed[String(kind || '')];
   const workId = String(id || '').trim();
@@ -791,9 +815,17 @@ function recordWorkView(kind, id) {
   const data = parseJson(row.data, null);
   if (!data) return null;
   if ((data.publishStatus || 'published') === 'offline') return null;
-  const views = (Number(data.views) || 0) + 1;
-  data.views = views;
-  database().prepare('UPDATE works SET data = ? WHERE kind = ? AND id = ?').run(JSON.stringify(data), tableKind, workId);
+  const inserted = database().prepare(`
+    INSERT INTO work_views (kind, work_id, ip_hash, created_at)
+    VALUES (?, ?, ?, ?)
+    ON CONFLICT(kind, work_id, ip_hash) DO NOTHING
+  `).run(tableKind, workId, sha256(normalizeIp(ip)), nowStamp());
+  let views = viewCountOf(data.views);
+  if (inserted.changes) {
+    views += 1;
+    data.views = views;
+    database().prepare('UPDATE works SET data = ? WHERE kind = ? AND id = ?').run(JSON.stringify(data), tableKind, workId);
+  }
   return views;
 }
 
