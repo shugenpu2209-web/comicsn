@@ -457,6 +457,7 @@
   }
 
   bind();
+  if (shared.recordWorkView && COMIC_ID) shared.recordWorkView('comic', COMIC_ID);
   if (shared.bindBookmarkButton) {
     shared.bindBookmarkButton(document.getElementById('readerBookmarkBtn'), 'comic', COMIC_ID);
   }

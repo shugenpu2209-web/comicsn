@@ -135,6 +135,12 @@
   }
 
   function readAdminDb() {
+    if (shared.serverCatalog) {
+      return {
+        episodes: shared.serverCatalog.episodes || [],
+        anime: shared.serverCatalog.anime || [],
+      };
+    }
     try {
       const db = JSON.parse(localStorage.getItem(ADMIN_DB_KEY) || 'null');
       return db && typeof db === 'object' ? db : null;
@@ -337,6 +343,13 @@
   }
 
   renderMeta();
+  if (shared.recordWorkView) {
+    shared.recordWorkView('anime', anime.id).then((data) => {
+      if (!data || data.viewsText == null) return;
+      anime.views = data.viewsText;
+      renderMeta();
+    });
+  }
   showLock(!canRead(allEps[ep - 1]));
   syncTime();
   recordWatch();

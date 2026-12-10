@@ -3,6 +3,45 @@
 
   if (document.body && document.body.classList.contains('reader-page')) return;
 
+  const SKINS = [
+    { id: 'night', zh: '夜间', en: 'Night', pt: 'Noite' },
+    { id: 'day', zh: '日间', en: 'Day', pt: 'Dia' },
+    { id: 'paper', zh: '护眼', en: 'Paper', pt: 'Papel' },
+  ];
+  const SKIN_KEY = 'comicsn-skin';
+
+  function skinLang() {
+    try {
+      const stored = localStorage.getItem('comicsn-lang');
+      return stored === 'en' || stored === 'pt' ? stored : 'zh';
+    } catch (err) {
+      return 'zh';
+    }
+  }
+
+  function currentSkin() {
+    try {
+      const saved = localStorage.getItem(SKIN_KEY);
+      if (SKINS.some((item) => item.id === saved)) return saved;
+    } catch (err) { /* keep default */ }
+    return 'night';
+  }
+
+  function applySkin(id) {
+    const skin = SKINS.find((item) => item.id === id) || SKINS[0];
+    if (skin.id === 'night') document.documentElement.removeAttribute('data-skin');
+    else document.documentElement.setAttribute('data-skin', skin.id);
+    const value = document.getElementById('menuSkinValue');
+    if (value) value.textContent = skin[skinLang()];
+    const themeColor = document.querySelector('meta[name="theme-color"]');
+    if (themeColor && !(document.body && document.body.classList.contains('reader-page'))) {
+      themeColor.setAttribute('content', skin.id === 'day' ? '#f4f5f7' : skin.id === 'paper' ? '#f6efe0' : '#292929');
+    }
+    return skin.id;
+  }
+
+  applySkin(currentSkin());
+
   const phase = document.currentScript && document.currentScript.dataset.chrome;
   const file = location.pathname.split('/').pop() || 'index.html';
   const page = file === '' || file === '/' ? 'index.html' : file;
@@ -189,6 +228,15 @@
         <img src="assets/menu_promo_vip.png?v=2" alt="充值活动" data-i18n-alt="promoAlt">
       </a>
       <nav class="menu-nav">
+        <button type="button" class="menu-nav-item menu-skin-btn" id="menuSkinBtn">
+          <svg class="menu-nav-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 3a9 9 0 1 0 9 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            <circle cx="12" cy="12" r="3.2" stroke="currentColor" stroke-width="1.6"/>
+            <path d="M12 3v2.2M19.2 7.2l-1.6 1.2M21 12h-2.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+          <span class="menu-nav-label" data-i18n="changeSkin">更换主题皮肤</span>
+          <span class="menu-skin-value" id="menuSkinValue">夜间</span>
+        </button>
         ${link('mypage.html', { icon: 'icon_user.svg', text: '我的页面', key: 'mypage' })}
         ${link('mypage.html#vip', { icon: 'icon_vip.svg', text: 'VIP充值', key: 'vip' })}
         ${link('bookshelf.html', { icon: 'icon_book.svg', text: '我的书架', key: 'myShelf' })}
@@ -209,4 +257,19 @@
 
   if (phase !== 'foot') document.write(HEADER);
   if (phase !== 'head') document.write(FOOT);
+
+  if (phase !== 'head') {
+    applySkin(currentSkin());
+    const skinBtn = document.getElementById('menuSkinBtn');
+    if (skinBtn) {
+      skinBtn.addEventListener('click', () => {
+        const now = currentSkin();
+        const index = SKINS.findIndex((item) => item.id === now);
+        const next = SKINS[(index + 1) % SKINS.length].id;
+        try { localStorage.setItem(SKIN_KEY, next); } catch (err) { /* ignore */ }
+        applySkin(next);
+      });
+    }
+    window.addEventListener('comicsn:langchange', () => applySkin(currentSkin()));
+  }
 })();

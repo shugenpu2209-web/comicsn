@@ -515,6 +515,34 @@
     return Math.max(match ? parseInt(match[1], 10) : named.length, named.length, 1);
   }
 
+  function recordWorkView(kind, id) {
+    if (!kind || !id || typeof fetch !== 'function') return Promise.resolve(null);
+    const key = kind + ':' + id;
+    global.__comicsnViewSent = global.__comicsnViewSent || {};
+    if (global.__comicsnViewSent[key]) return Promise.resolve(null);
+    global.__comicsnViewSent[key] = true;
+    return fetch('/api/public/views', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ kind: kind, id: id }),
+    }).then((res) => (res.ok ? res.json() : null)).then((data) => {
+      if (!data || data.viewsText == null) return null;
+      const lists = { comic: global.ComicsShared.COMICS, novel: global.ComicsShared.NOVELS, anime: global.ComicsShared.ANIMATIONS };
+      const item = (lists[kind] || []).find((row) => row.id === id);
+      if (item) item.views = data.viewsText;
+      return data;
+    }).catch(() => null);
+  }
+
+  function chaptersForWork(workId) {
+    const catalog = global.ComicsShared && global.ComicsShared.serverCatalog;
+    const rows = (catalog && catalog.novelChapters) || [];
+    return rows
+      .filter((row) => row && row.workId === workId)
+      .slice()
+      .sort((a, b) => (Number(a.no) || 0) - (Number(b.no) || 0));
+  }
+
   function novelChapterTitle(item, n) {
     const named = NOVEL_CHAPTER_TITLES[item && item.id] || NOVEL_GENERIC_CHAPTERS;
     const byN = NOVEL_CHAPTER_TITLES_BY_N[item && item.id] || {};
@@ -810,6 +838,7 @@
   }
 
   function coverOf(item, list) {
+    if (item && item.cover) return item.cover;
     const idx = Array.isArray(list) ? list.indexOf(item) : -1;
     return THUMBS[(idx >= 0 ? idx : 0) % THUMBS.length];
   }
@@ -1353,6 +1382,8 @@
     bindWorkDetailPage,
     novelChapterCount,
     novelChapterTitle,
+    chaptersForWork,
+    recordWorkView,
     escapeHtml,
     formatCount,
     coverOf,
@@ -1386,6 +1417,88 @@
     prioritizeNew,
   };
 
+  const USER_TOKEN_KEY = 'comicsn-user-token';
+  const VIP_ORDERS_KEY = 'comicsn-vip-orders';
+
+  const titleOverrides = {};
+
+  function noteTitle(id, source) {
+    if (!id || !source) return;
+    const next = {};
+    if (source.title) next.zh = source.title;
+    if (source.titleEn) next.en = source.titleEn;
+    if (source.titlePt) next.pt = source.titlePt;
+    if (!Object.keys(next).length) return;
+    titleOverrides[id] = Object.assign(titleOverrides[id] || {}, next);
+  }
+
+  function applyCatalogList(staticList, serverList) {
+    if (!Array.isArray(serverList) || !serverList.length) return staticList;
+    const known = new Set((staticList || []).map((item) => item.id));
+    let changed = false;
+    const next = [];
+    (staticList || []).forEach((item) => {
+      const row = serverList.find((entry) => entry && entry.id === item.id);
+      if (!row) {
+        next.push(item);
+        return;
+      }
+      if (row.hidden) {
+        changed = true;
+        return;
+      }
+      const patch = row.patch;
+      if (patch && typeof patch === 'object' && Object.keys(patch).length) {
+        changed = true;
+        noteTitle(item.id, patch);
+        next.push(Object.assign({}, item, patch));
+        return;
+      }
+      next.push(item);
+    });
+    serverList.forEach((row) => {
+      if (!row || row.hidden || known.has(row.id) || !row.item) return;
+      changed = true;
+      noteTitle(row.id, row.item);
+      next.push(row.item);
+    });
+    return changed ? next : staticList;
+  }
+
+  function fetchPublicCatalog() {
+    const data = global.__COMICSN_CATALOG__;
+    if (!data || !Array.isArray(data.comics)) return null;
+    return data;
+  }
+
+  function refreshMembershipFromServer() {
+    let token = '';
+    try { token = localStorage.getItem(USER_TOKEN_KEY) || ''; } catch (err) { token = ''; }
+    if (!token || typeof fetch !== 'function') return;
+    fetch('/api/me/membership', { headers: { Authorization: 'Bearer ' + token } })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!data || !data.ok) return;
+        if (data.vip && data.expireStamp) localStorage.setItem(VIP_EXPIRE_KEY, data.expireStamp);
+        else localStorage.removeItem(VIP_EXPIRE_KEY);
+        localStorage.setItem(VIP_ORDERS_KEY, JSON.stringify(Array.isArray(data.orders) ? data.orders : []));
+      })
+      .catch(() => {});
+  }
+
+  const remoteCatalog = fetchPublicCatalog();
+  if (remoteCatalog) {
+    global.ComicsShared.COMICS = applyCatalogList(global.ComicsShared.COMICS, remoteCatalog.comics);
+    global.ComicsShared.NOVELS = applyCatalogList(global.ComicsShared.NOVELS, remoteCatalog.novels);
+    global.ComicsShared.ANIMATIONS = applyCatalogList(global.ComicsShared.ANIMATIONS, remoteCatalog.anime);
+    global.ComicsShared.serverCatalog = {
+      episodes: remoteCatalog.episodes || [],
+      anime: remoteCatalog.animeWorks || [],
+      novelChapters: remoteCatalog.novelChapters || [],
+    };
+  }
+  refreshMembershipFromServer();
+
   const JP_COMIC_IDS = {
     evolution: 1, muscle: 1, angel: 1, witch: 1, magical: 1, vengeance: 1,
     'white-hole': 1, 'no-hero': 1, hunter: 1, apocalypse: 1, 'fantasy-tale': 1,
@@ -1399,7 +1512,13 @@
     (list || []).forEach((item) => {
       if (!TITLE_I18N[item.id]) TITLE_I18N[item.id] = {};
       TITLE_I18N[item.id].zh = item.title;
+      if (item.titleEn) TITLE_I18N[item.id].en = item.titleEn;
+      if (item.titlePt) TITLE_I18N[item.id].pt = item.titlePt;
     });
+  });
+  Object.keys(titleOverrides).forEach((id) => {
+    if (!TITLE_I18N[id]) TITLE_I18N[id] = {};
+    Object.assign(TITLE_I18N[id], titleOverrides[id]);
   });
 
   function initLibraryButtons() {

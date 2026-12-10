@@ -421,14 +421,12 @@
       <div class="brand-mark" style="margin-bottom:14px">CS</div>
       <h1>漫画平台后台管理系统</h1>
       <p>独立部署 · RBAC 权限 · 与前台站点数据打通</p>
-      <div class="field"><label>账号</label><input name="username" autocomplete="username" value="admin"></div>
-      <div class="field"><label>密码</label><input name="password" type="password" autocomplete="current-password" value="admin123"></div>
+      <div class="field"><label>账号</label><input name="username" autocomplete="username"></div>
+      <div class="field"><label>密码</label><input name="password" type="password" autocomplete="current-password"></div>
       <div class="field"><label>验证码</label><div class="captcha-row"><input name="captcha" placeholder="计算结果"><button type="button" class="captcha-btn" id="capBtn">${captchaText()}</button></div></div>
       <div class="login-error" id="loginErr"></div>
       <button class="btn btn-primary btn-block" type="submit">登录</button>
-      <div class="login-accounts">演示账号（密码均为账号+123，超管为 admin123）<br>
-      <b>admin</b> 超管 · <b>content</b> 内容 · <b>review</b> 审核 · <b>ops</b> 运营<br>
-      <b>cs</b> 客服 · <b>finance</b> 财务 · <b>data</b> 数据 · <b>agent</b> 代理</div>
+      <div class="login-accounts">请使用管理员账号登录</div>
     </form></div>`;
     root.querySelector('#capBtn').onclick = () => {
       a = 4 + Math.floor(Math.random() * 6);
@@ -440,10 +438,17 @@
       const fd = new FormData(e.target);
       const err = root.querySelector('#loginErr');
       if (Number(fd.get('captcha')) !== a + b) { err.textContent = '验证码错误'; return; }
-      const res = S.login(String(fd.get('username') || '').trim(), String(fd.get('password') || ''));
-      if (!res.ok) { err.textContent = res.error; return; }
-      location.hash = '#/dashboard';
-      render();
+      const btn = e.target.querySelector('button[type="submit"]');
+      if (btn) btn.disabled = true;
+      Promise.resolve(S.login(String(fd.get('username') || '').trim(), String(fd.get('password') || ''))).then((res) => {
+        if (btn) btn.disabled = false;
+        if (!res || !res.ok) { err.textContent = (res && res.error) || '账号或密码错误'; return; }
+        location.hash = '#/dashboard';
+        render();
+      }).catch(() => {
+        if (btn) btn.disabled = false;
+        err.textContent = '无法连接服务器';
+      });
     };
   }
 
@@ -504,7 +509,7 @@
     if (logout) logout.onclick = () => { S.logout(); location.hash = '#/login'; render(); };
     const reset = document.getElementById('resetBtn');
     if (reset) reset.onclick = async () => {
-      if (!(await confirmBox('将清空本地后台演示数据并重新初始化，是否继续？'))) return;
+      if (!(await confirmBox('将清空服务器上的后台数据并重新初始化，是否继续？'))) return;
       S.reset().then(() => {
         log('系统', '重置数据', 'seed v1');
         toast('已重置');
@@ -526,6 +531,14 @@
     });
     const menuBtn = document.getElementById('menuBtn');
     if (menuBtn) menuBtn.onclick = () => document.body.classList.toggle('side-collapsed');
+    if (!document.body.dataset.navBound) {
+      document.body.dataset.navBound = '1';
+      document.addEventListener('click', (event) => {
+        if (window.innerWidth > 860 || document.body.classList.contains('side-collapsed')) return;
+        if (event.target.closest('.sidebar') || event.target.closest('#menuBtn')) return;
+        document.body.classList.add('side-collapsed');
+      });
+    }
     const refresh = document.getElementById('refreshDash');
     if (refresh) refresh.onclick = () => { toast('已刷新'); render(); };
   }
@@ -602,8 +615,23 @@
     return new URLSearchParams((location.hash.split('?')[1] || ''));
   }
 
+  const CAT_ALIAS = {
+    校园: 'school', 耽美: 'bl', 奇幻: 'fantasy', 玄幻: 'fantasy', 浪漫: 'romance', 爱情: 'romance',
+    动作: 'action', 科幻: 'sci-fi', 喜剧: 'comedy', 生活: 'slice',
+  };
+
   function splitKeys(text) {
-    return String(text || '').split(/[,，、\s]+/).map((s) => s.trim()).filter(Boolean);
+    return String(text || '').split(/[,，、\s]+/).map((s) => s.trim()).filter(Boolean)
+      .map((token) => CAT_ALIAS[token] || token);
+  }
+
+  function syncWorkRelease(db, cfg, workId, chapterStatus) {
+    const work = (db[cfg.list] || []).find((item) => item.id === workId);
+    if (!work) return;
+    const units = (db[cfg.units] || []).filter((unit) => unit.comicId === workId);
+    work.chapterCount = units.length;
+    if (chapterStatus === 'published' && work.publishStatus !== 'offline') work.publishStatus = 'published';
+    work.updatedAt = S.now();
   }
 
   function extraCatsOfTag(name) {
@@ -771,12 +799,12 @@
         ${cfg.hasDuration ? `<td>${esc(c.duration || '-')}</td>` : ''}
         <td>${statCell(c.views)}</td>
         <td>${statCell(c.likes)}</td>
-        <td class="row-actions">
+        <td class="row-actions"><div class="row-actions-bar">
           <button class="btn" data-edit="${esc(c.id)}">编辑</button>
           <a class="btn" href="#/${cfg.unitPage}?work=${esc(c.id)}">${esc(cfg.unitName)}</a>
           <a class="btn" href="${cfg.preview(c.id)}" target="_blank">预览</a>
           <button class="btn" data-flow="${esc(c.id)}">状态</button>
-        </td>
+        </div></td>
       </tr>`).join('') || `<tr><td colspan="${colCount}" class="empty">暂无符合条件的${esc(cfg.module)}</td></tr>`}
       </tbody></table></div>${pagerHtml(p)}</div>`);
   }
@@ -808,6 +836,12 @@
       );
     }
     fields.push(
+      { key: 'publishStatus', label: '发布状态', type: 'select', options: [
+        { v: 'published', l: '已发布（前台可见）' },
+        { v: 'draft', l: '草稿（前台不显示）' },
+        { v: 'pending', l: '待审核' },
+        { v: 'offline', l: '已下架' },
+      ]},
       { key: 'catText', label: '分类（对应前台热门类别，逗号分隔）', span: 2 },
       { key: 'tagText', label: '标签（详情页 / 搜索关键词，逗号分隔）', span: 2 },
       { key: 'cover', label: '封面', type: 'file', span: 2, accept: 'image/jpeg,image/png,image/webp,image/gif',
@@ -850,9 +884,9 @@
     });
     const add = document.getElementById('addWork');
     if (add) add.onclick = () => openForm({
-      title: `${cfg.add}（草稿）`,
+      title: cfg.add,
       fields: workFields(cfg, {}),
-      value: { origin: 'korean', progress: 'updating', vip: 'partial', duration: '8分钟', exclusive: '0', recommend: '0' },
+      value: { origin: 'korean', progress: 'updating', vip: 'partial', duration: '8分钟', exclusive: '0', recommend: '0', publishStatus: 'published' },
       onSubmit(data) {
         const id = (data.id || ('w_' + Math.random().toString(36).slice(2, 8))).trim();
         if ((S.db()[cfg.list] || []).some((c) => c.id === id)) throw new Error('ID 已存在且不可修改');
@@ -871,11 +905,13 @@
                 duration: data.duration || '', blurb: data.blurb, blurbEn: data.titleEn, views: 0, likes: 0, chapterCount: 0,
                 trailerKey: trailer || '', trailerUrl: String(data.trailerUrl || '').trim(),
                 trailerName: data.trailer instanceof Blob ? data.trailer.name : '',
-                publishStatus: 'draft', createdAt: S.now(), updatedAt: S.now(),
+                publishStatus: data.publishStatus || 'published', createdAt: S.now(), updatedAt: S.now(),
               });
-              db.reviews.unshift({ id: S.uid('rv'), kind, targetType: kind, targetId: id, title: data.title, status: 'pending', reason: '', reviewer: '', createdAt: S.now() });
-            }, { actor: actor().name, role: actor().role, module: cfg.module, action: '创建草稿', detail: id });
-            toast('已创建草稿，进入审核流');
+              if ((data.publishStatus || 'published') !== 'published') {
+                db.reviews.unshift({ id: S.uid('rv'), kind, targetType: kind, targetId: id, title: data.title, status: 'pending', reason: '', reviewer: '', createdAt: S.now() });
+              }
+            }, { actor: actor().name, role: actor().role, module: cfg.module, action: (data.publishStatus || 'published') === 'published' ? '发布' : '创建草稿', detail: id });
+            toast((data.publishStatus || 'published') === 'published' ? '已发布，前台刷新后可见' : '已保存为草稿，前台不显示');
             render();
           });
       },
@@ -906,6 +942,7 @@
                 item.categories = splitKeys(data.catText); item.tags = splitKeys(data.tagText);
                 if (cfg.hasOrigin) item.origin = data.origin;
                 if (cfg.hasDuration) item.duration = data.duration;
+                if (data.publishStatus) item.publishStatus = data.publishStatus;
                 item.blurb = data.blurb; item.updatedAt = S.now();
                 if (cover) { item.cover = cover; item.thumb = cover; }
                 if (cfg.video) {
@@ -1037,6 +1074,7 @@
                 videoKey: videoKey || '', videoUrl: String(data.videoUrl || '').trim(),
                 videoName: videoFile ? videoFile.name : '',
               });
+              syncWorkRelease(db, cfg, data.comicId, data.status);
             }, { actor: actor().name, role: actor().role, module: cfg.unitName, action: '上传', detail: `${data.comicId} #${data.no}` });
             toast(cfg.video && (videoKey || data.videoUrl) ? '剧集视频已接入' : (cfg.files ? '章节内容已上传' : `${cfg.unitName}已保存`));
             render();
@@ -1100,6 +1138,7 @@
                     item.videoName = videoFile ? videoFile.name : (item.videoName || '剧集视频');
                   }
                 }
+                syncWorkRelease(db, cfg, item.comicId, item.status);
               }, { actor: actor().name, role: actor().role, module: cfg.unitName, action: '编辑/调序', detail: `${row.id} no=${data.no}` });
               toast(cfg.video && (videoKey || data.videoUrl) ? '剧集视频已保存' : '已保存');
               render();
@@ -1221,7 +1260,7 @@
       <button class="btn" data-bind="${esc(row.id)}">绑定</button>
       <button class="btn" data-toggle="${esc(row.id)}">${row.status === 'off' ? '启用' : '停用'}</button>
       <a class="btn" href="${cfg.catalog}" target="_blank">预览</a>
-      ${isOriginCat(row) ? '' : `<button class="btn btn-danger" data-del="${esc(row.id)}">删除</button>`}`));
+      <button class="btn btn-danger" data-del="${esc(row.id)}">删除</button>`));
   }
 
   function renderKindTags(kind) {
@@ -1397,10 +1436,6 @@
     document.querySelectorAll('[data-del]').forEach((btn) => {
       btn.onclick = async () => {
         const row = S.db()[listKey].find((x) => x.id === btn.dataset.del);
-        if (type === 'categories' && isOriginCat(row)) {
-          toast('韩漫 / 日漫是前台地区筛选，不能删除，可停用');
-          return;
-        }
         const related = type === 'authors' ? worksOfAuthor(kind, row)
           : type === 'categories' ? worksOfCategory(kind, row)
             : worksOfTag(kind, row);
@@ -1416,6 +1451,7 @@
           if (type === 'categories') {
             (db[cfg.list] || []).forEach((w) => {
               w.categories = (w.categories || []).filter((k) => k !== row.key);
+              if ((w.origin || '') === row.key) w.origin = '';
             });
           }
           if (type === 'tags') {
@@ -2133,6 +2169,7 @@
 
   function render() {
     closeModal();
+    if (window.innerWidth <= 860) document.body.classList.add('side-collapsed');
     const page = hashPage();
     if (page === 'login' || !S.session()) { renderLogin(); return; }
     const perm = pagePerm(page);
