@@ -1832,3 +1832,98 @@ body.auth-open {
   color: #fff;
   opacity: 0.92;
 }
+
+.menu-skin-btn {
+  width: 100%;
+  text-align: left;
+  color: #cbcbcb;
+}
+
+.menu-skin-value {
+  flex-shrink: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+html[data-skin="day"] {
+  color-scheme: light;
+  --bg-primary: #f4f5f7;
+  --border-primary: #e3e5ea;
+  --text-primary: #1b1c1e;
+  --text-secondary: #5c6370;
+  --text-muted: #8b919c;
+  --text-placeholder: #9aa1ab;
+  --arrow-btn-bg: #e6e8ed;
+}
+
+html[data-skin="paper"] {
+  color-scheme: light;
+  --bg-primary: #f6efe0;
+  --border-primary: #e4d5b8;
+  --text-primary: #3b2f22;
+  --text-secondary: #7b6850;
+  --text-muted: #a08c72;
+  --text-placeholder: #b39d84;
+  --arrow-btn-bg: #eadfc8;
+  --accent-red: #c4512c;
+}
+
+html[data-skin="day"] .menu-drawer,
+html[data-skin="day"] .search-panel,
+html[data-skin="day"] .lang-switch-menu,
+html[data-skin="day"] .auth-dialog {
+  background: #ffffff;
+  color: #1b1c1e;
+}
+
+html[data-skin="paper"] .menu-drawer,
+html[data-skin="paper"] .search-panel,
+html[data-skin="paper"] .lang-switch-menu,
+html[data-skin="paper"] .auth-dialog {
+  background: #fff8ec;
+  color: #3b2f22;
+}
+
+html[data-skin="day"] .menu-nav-label,
+html[data-skin="day"] .menu-skin-btn,
+html[data-skin="day"] .menu-logout-btn,
+html[data-skin="day"] .gnb-link,
+html[data-skin="day"] .footer-copyright {
+  color: #3c4149;
+}
+
+html[data-skin="paper"] .menu-nav-label,
+html[data-skin="paper"] .menu-skin-btn,
+html[data-skin="paper"] .menu-logout-btn,
+html[data-skin="paper"] .gnb-link,
+html[data-skin="paper"] .footer-copyright {
+  color: #5c4a36;
+}
+
+html[data-skin="day"] .menu-nav-item.is-active .menu-nav-label,
+html[data-skin="paper"] .menu-nav-item.is-active .menu-nav-label {
+  color: var(--text-primary);
+}
+
+html[data-skin="day"] .menu-nav-item:hover,
+html[data-skin="day"] .menu-logout-btn:hover {
+  background: rgba(0, 0, 0, 0.04);
+}
+
+html[data-skin="paper"] .menu-nav-item:hover,
+html[data-skin="paper"] .menu-logout-btn:hover {
+  background: rgba(90, 60, 20, 0.06);
+}
+
+html[data-skin="day"] .auth-form input,
+html[data-skin="paper"] .auth-form input {
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  border-color: var(--border-primary);
+}
+
+html[data-skin="day"] .menu-overlay,
+html[data-skin="paper"] .menu-overlay {
+  background: rgba(20, 20, 20, 0.35);
+}
