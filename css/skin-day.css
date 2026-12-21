@@ -1,0 +1,429 @@
+/* ===== Day skin: match every public UI surface to the light palette ===== */
+html[data-skin="day"] {
+  color-scheme: light;
+  --bg-primary: #f4f5f7;
+  --border-primary: #e3e5ea;
+  --text-primary: #1b1c1e;
+  --text-secondary: #5c6370;
+  --text-muted: #8b919c;
+  --text-placeholder: #9aa1ab;
+  --arrow-btn-bg: #e6e8ed;
+}
+
+html[data-skin="day"] body:not(.novel-reader-page) {
+  background: var(--bg-primary);
+  color: var(--text-primary);
+}
+
+html[data-skin="day"] .logo-img,
+html[data-skin="day"] .footer-logo-img {
+  background: #1e1f21;
+  border-radius: 4px;
+  padding: 3px 7px;
+}
+
+html[data-skin="day"] .side-menu-item img,
+html[data-skin="day"] .side-menu-btn img,
+html[data-skin="day"] .banner-arrow img,
+html[data-skin="day"] .search-input-icon,
+html[data-skin="day"] .menu-close img,
+html[data-skin="day"] .menu-nav-icon,
+html[data-skin="day"] .menu-nav-chevron,
+html[data-skin="day"] .mypage-shortcut img,
+html[data-skin="day"] .manga-sort-icon,
+html[data-skin="day"] .manga-sort-chevron,
+html[data-skin="day"] .anime-sort-icon,
+html[data-skin="day"] .anime-sort-chevron,
+html[data-skin="day"] .ranking-period-icon,
+html[data-skin="day"] .ranking-period-chevron {
+  filter: brightness(0);
+  opacity: 0.72;
+}
+
+html[data-skin="day"] .gnb-link,
+html[data-skin="day"] .footer-copyright,
+html[data-skin="day"] .footer-links a,
+html[data-skin="day"] .footer-links button,
+html[data-skin="day"] .menu-nav-label,
+html[data-skin="day"] .menu-skin-btn,
+html[data-skin="day"] .menu-logout-btn {
+  color: #3c4149;
+}
+
+html[data-skin="day"] .gnb-link:hover,
+html[data-skin="day"] .gnb-link.is-active,
+html[data-skin="day"] .menu-nav-item.is-active .menu-nav-label,
+html[data-skin="day"] .search-result-title {
+  color: var(--text-primary);
+}
+
+html[data-skin="day"] .notice-bar {
+  background: #ffffff;
+}
+
+html[data-skin="day"] .notice-bar-item + .notice-bar-item::before {
+  color: #c0c4cc;
+}
+
+html[data-skin="day"] .home-ad-banner,
+html[data-skin="day"] .comic-thumb,
+html[data-skin="day"] .category-thumb,
+html[data-skin="day"] .bookshelf-thumb,
+html[data-skin="day"] .anime-thumb,
+html[data-skin="day"] .anime-relvid-thumb,
+html[data-skin="day"] .search-result-thumb,
+html[data-skin="day"] .novel-cover,
+html[data-skin="day"] .novel-chapter-thumb {
+  background: #e6e8ed;
+}
+
+html[data-skin="day"] .banner-pagination .dot {
+  background: #c5c9d1;
+}
+
+html[data-skin="day"] .banner-pagination .dot.active {
+  background: var(--accent-red);
+}
+
+html[data-skin="day"] .menu-drawer,
+html[data-skin="day"] .search-panel,
+html[data-skin="day"] .lang-switch-menu,
+html[data-skin="day"] .auth-dialog,
+html[data-skin="day"] .manga-sort-menu,
+html[data-skin="day"] .anime-sort-menu,
+html[data-skin="day"] .ranking-period-menu,
+html[data-skin="day"] .bookshelf-sort-menu,
+html[data-skin="day"] .mypage-pay-dialog,
+html[data-skin="day"] .mypage-dialog,
+html[data-skin="day"] .bookshelf-delete-dialog {
+  background: #ffffff;
+  color: var(--text-primary);
+  box-shadow: 0 10px 28px rgba(20, 24, 32, 0.12);
+}
+
+html[data-skin="day"] .menu-overlay,
+html[data-skin="day"] .search-overlay {
+  background: rgba(20, 20, 20, 0.35);
+}
+
+html[data-skin="day"] .menu-nav-item:hover,
+html[data-skin="day"] .menu-logout-btn:hover,
+html[data-skin="day"] .lang-switch-option:hover,
+html[data-skin="day"] .lang-switch-option.is-active,
+html[data-skin="day"] .manga-sort-option:hover,
+html[data-skin="day"] .anime-sort-option:hover,
+html[data-skin="day"] .ranking-period-option:hover,
+html[data-skin="day"] .bookshelf-sort-option:hover,
+html[data-skin="day"] .bookshelf-sort-option.is-active,
+html[data-skin="day"] .novel-chapter-row:hover {
+  background: rgba(0, 0, 0, 0.04);
+}
+
+html[data-skin="day"] .menu-auth-btn {
+  background: #eef0f3;
+  border-color: #d5d8de;
+  color: var(--text-primary);
+}
+
+html[data-skin="day"] .menu-auth-btn:hover {
+  background: #e4e7ec;
+  color: var(--text-primary);
+}
+
+html[data-skin="day"] .menu-auth-btn.is-primary,
+html[data-skin="day"] .menu-auth-btn.is-primary:hover {
+  background: var(--accent-red);
+  border-color: var(--accent-red);
+  color: #fff;
+}
+
+html[data-skin="day"] .auth-tab,
+html[data-skin="day"] .auth-code-btn {
+  background: #eef0f3;
+  color: var(--text-secondary);
+}
+
+html[data-skin="day"] .auth-tab.is-active {
+  background: var(--accent-red);
+  color: #fff;
+}
+
+html[data-skin="day"] .auth-form input {
+  background: #f7f8fa;
+  color: var(--text-primary);
+  border-color: var(--border-primary);
+}
+
+html[data-skin="day"] .auth-dialog-close:hover {
+  color: var(--text-primary);
+}
+
+html[data-skin="day"] .recent-search-chip {
+  background: #eef0f3;
+}
+
+html[data-skin="day"] .recent-search-chip:hover {
+  background: #e4e7ec;
+}
+
+html[data-skin="day"] .recent-search-remove {
+  color: #8b919c;
+}
+
+html[data-skin="day"] .search-divider {
+  background: var(--border-primary);
+}
+
+html[data-skin="day"] .search-input-close:hover {
+  border-color: var(--text-primary);
+  color: var(--text-primary);
+}
+
+html[data-skin="day"] .keyword-tag {
+  border-color: #d5d8de;
+  background: #f7f8fa;
+}
+
+html[data-skin="day"] .keyword-tag:hover {
+  border-color: #b7bcc6;
+  background: #eef0f3;
+}
+
+html[data-skin="day"] .manga-cat,
+html[data-skin="day"] .manga-tab,
+html[data-skin="day"] .anime-filter,
+html[data-skin="day"] .ranking-type,
+html[data-skin="day"] .bookshelf-tab,
+html[data-skin="day"] .mypage-tab,
+html[data-skin="day"] .novel-keyword,
+html[data-skin="day"] .novel-related-tag,
+html[data-skin="day"] .novel-chapter-range,
+html[data-skin="day"] .anime-watch-tag,
+html[data-skin="day"] .contact-meta {
+  background: #e8eaee;
+  color: var(--text-primary);
+}
+
+html[data-skin="day"] .manga-cat:hover,
+html[data-skin="day"] .manga-tab:hover,
+html[data-skin="day"] .anime-filter:hover,
+html[data-skin="day"] .ranking-type:hover,
+html[data-skin="day"] .bookshelf-tab:hover,
+html[data-skin="day"] .mypage-tab:hover,
+html[data-skin="day"] .novel-chapter-range:hover {
+  background: #dde0e6;
+}
+
+html[data-skin="day"] .manga-cat.is-active,
+html[data-skin="day"] .manga-tab.is-active,
+html[data-skin="day"] .anime-filter.is-active,
+html[data-skin="day"] .ranking-type.is-active,
+html[data-skin="day"] .bookshelf-tab.is-active,
+html[data-skin="day"] .mypage-tab.is-active,
+html[data-skin="day"] .novel-chapter-range.is-active {
+  background: var(--accent-red);
+  color: #fff;
+}
+
+html[data-skin="day"] .manga-sort-btn,
+html[data-skin="day"] .anime-sort-btn,
+html[data-skin="day"] .ranking-period-btn {
+  background: rgba(196, 140, 18, 0.12);
+  color: #9a6b00;
+  border-color: #d4a017;
+}
+
+html[data-skin="day"] .manga-sort-btn:hover,
+html[data-skin="day"] .manga-sort.is-open .manga-sort-btn,
+html[data-skin="day"] .anime-sort-btn:hover,
+html[data-skin="day"] .anime-sort.is-open .anime-sort-btn,
+html[data-skin="day"] .ranking-period-btn:hover,
+html[data-skin="day"] .ranking-period.is-open .ranking-period-btn {
+  background: #f3c14a;
+  color: #1e1f21;
+}
+
+html[data-skin="day"] .manga-sort-btn:hover .manga-sort-icon,
+html[data-skin="day"] .manga-sort-btn:hover .manga-sort-chevron,
+html[data-skin="day"] .manga-sort.is-open .manga-sort-icon,
+html[data-skin="day"] .manga-sort.is-open .manga-sort-chevron,
+html[data-skin="day"] .anime-sort-btn:hover .anime-sort-icon,
+html[data-skin="day"] .anime-sort-btn:hover .anime-sort-chevron,
+html[data-skin="day"] .anime-sort.is-open .anime-sort-icon,
+html[data-skin="day"] .anime-sort.is-open .anime-sort-chevron,
+html[data-skin="day"] .ranking-period-btn:hover .ranking-period-icon,
+html[data-skin="day"] .ranking-period-btn:hover .ranking-period-chevron,
+html[data-skin="day"] .ranking-period.is-open .ranking-period-icon,
+html[data-skin="day"] .ranking-period.is-open .ranking-period-chevron {
+  filter: none;
+  opacity: 1;
+}
+
+html[data-skin="day"] .novel-action-btn,
+html[data-skin="day"] .anime-info-action {
+  background: #e8eaee;
+  color: var(--text-secondary);
+}
+
+html[data-skin="day"] .novel-action-btn:hover,
+html[data-skin="day"] .anime-info-action:hover {
+  background: #dde0e6;
+  color: var(--text-primary);
+}
+
+html[data-skin="day"] .novel-action-btn.is-on,
+html[data-skin="day"] .anime-info-action.is-on {
+  color: var(--text-primary);
+}
+
+html[data-skin="day"] .novel-btn-outline {
+  border-color: #c5c9d1;
+  background: #ffffff;
+  color: var(--text-primary);
+}
+
+html[data-skin="day"] .novel-ad-item:not(.novel-ad-promo) {
+  background: #ffffff;
+  border: 1px solid var(--border-primary);
+}
+
+html[data-skin="day"] .anime-watch-details summary,
+html[data-skin="day"] .anime-watch-keywords-label {
+  color: var(--text-primary);
+}
+
+html[data-skin="day"] .anime-watch-details summary::after {
+  border-right-color: var(--text-primary);
+  border-bottom-color: var(--text-primary);
+}
+
+html[data-skin="day"] .mypage-logout-btn,
+html[data-skin="day"] .mypage-card,
+html[data-skin="day"] .mypage-pack,
+html[data-skin="day"] .mypage-pack-item,
+html[data-skin="day"] .mypage-shortcut,
+html[data-skin="day"] .mypage-order,
+html[data-skin="day"] .mypage-pay-method {
+  background: #ffffff;
+  color: var(--text-primary);
+  border-color: var(--border-primary);
+}
+
+html[data-skin="day"] .mypage-logout-btn:hover,
+html[data-skin="day"] .mypage-pack-item:hover,
+html[data-skin="day"] .mypage-shortcut:hover,
+html[data-skin="day"] .mypage-pay-method:hover {
+  background: #eef0f3;
+  color: var(--text-primary);
+}
+
+html[data-skin="day"] .mypage-shortcut {
+  color: #3c4149;
+}
+
+html[data-skin="day"] .mypage-pack-item.is-hot {
+  color: var(--text-primary);
+}
+
+html[data-skin="day"] .mypage-vip-bar {
+  background: #e4e7ec;
+}
+
+html[data-skin="day"] .mypage-vip-dot {
+  background: #ffffff;
+  box-shadow: inset 0 0 0 2px #c5c9d1;
+}
+
+html[data-skin="day"] .mypage-switch {
+  background: #c5c9d1;
+}
+
+html[data-skin="day"] .mypage-dialog-cancel,
+html[data-skin="day"] .bookshelf-delete-cancel {
+  background: #e8eaee;
+  color: var(--text-primary);
+}
+
+html[data-skin="day"] .bookshelf-empty-text {
+  color: var(--text-primary);
+  text-shadow: none;
+}
+
+html[data-skin="day"] .bookshelf-search {
+  border-bottom-color: #c5c9d1;
+}
+
+html[data-skin="day"] .reader-page:not(.novel-reader-page) {
+  background: #f4f5f7;
+  color: var(--text-primary);
+}
+
+html[data-skin="day"] .reader-page:not(.novel-reader-page) .reader-top {
+  background: linear-gradient(180deg, rgba(244, 245, 247, 0.96), rgba(244, 245, 247, 0.88));
+}
+
+html[data-skin="day"] .reader-page:not(.novel-reader-page) .reader-bottom {
+  background: linear-gradient(0deg, rgba(244, 245, 247, 0.96), rgba(244, 245, 247, 0.88));
+}
+
+html[data-skin="day"] .reader-page:not(.novel-reader-page) .reader-icon-btn {
+  color: var(--text-primary);
+}
+
+html[data-skin="day"] .reader-page:not(.novel-reader-page) .reader-icon-btn:hover {
+  background: rgba(0, 0, 0, 0.06);
+}
+
+html[data-skin="day"] .reader-page:not(.novel-reader-page) .reader-cut {
+  background: #e6e8ed;
+}
+
+html[data-skin="day"] .reader-page:not(.novel-reader-page) .reader-caption {
+  color: #3c4149;
+}
+
+html[data-skin="day"] .reader-page:not(.novel-reader-page) .reader-balloon blockquote {
+  background: #ffffff;
+  color: var(--text-primary);
+  border: 1px solid var(--border-primary);
+}
+
+html[data-skin="day"] .reader-page:not(.novel-reader-page) .reader-balloon.is-other blockquote {
+  background: #eef2ff;
+}
+
+html[data-skin="day"] .reader-page:not(.novel-reader-page) .reader-end,
+html[data-skin="day"] .reader-page:not(.novel-reader-page) .reader-lock,
+html[data-skin="day"] .reader-page:not(.novel-reader-page) .reader-sheet-panel,
+html[data-skin="day"] .reader-page:not(.novel-reader-page) .reader-ep-item,
+html[data-skin="day"] .reader-page:not(.novel-reader-page) .reader-seg-btn {
+  background: #ffffff;
+  color: var(--text-primary);
+  border-color: var(--border-primary);
+}
+
+html[data-skin="day"] .reader-page:not(.novel-reader-page) .reader-end-btn.is-ghost {
+  background: #e8eaee;
+  color: var(--text-primary);
+}
+
+html[data-skin="day"] .reader-page:not(.novel-reader-page) .reader-seg-btn.is-on {
+  background: var(--accent-red);
+  color: #fff;
+}
+
+@media (max-width: 768px) {
+  html[data-skin="day"] .gnb-link {
+    background: #e8eaee;
+    color: #1b1c1e;
+  }
+
+  html[data-skin="day"] .gnb-link:hover {
+    background: #dde0e6;
+  }
+
+  html[data-skin="day"] .gnb-link.is-active {
+    background: var(--accent-red);
+    color: #fff;
+  }
+}
