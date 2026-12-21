@@ -174,22 +174,11 @@
     localStorage.setItem(PROGRESS_KEY, JSON.stringify(payload));
   }
 
-  function siteSkinTheme() {
-    try {
-      const skin = localStorage.getItem('comicsn-skin');
-      if (skin === 'day' || skin === 'paper') return skin;
-    } catch (err) { /* keep night */ }
-    return 'night';
-  }
-
   function loadSettings() {
-    const fallback = { font: 'md', theme: siteSkinTheme() };
     try {
-      const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null');
-      if (!saved) return fallback;
-      return Object.assign(fallback, saved);
+      return Object.assign({ font: 'md', theme: 'night' }, JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null'));
     } catch (err) {
-      return fallback;
+      return { font: 'md', theme: 'night' };
     }
   }
 
